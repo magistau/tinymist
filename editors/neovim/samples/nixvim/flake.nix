@@ -3,32 +3,43 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
-    nixvim  = {
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    systems.url = "github:nix-systems/default";
+    nixvim = {
       url = "github:nix-community/nixvim";
       # If you are not running an unstable channel of nixpkgs, select the corresponding branch of nixvim.
       # url = "github:nix-community/nixvim/nixos-25.05";
 
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        flake-parts.follows = "flake-parts";
+        systems.follows = "systems";
+        nuschtosSearch.inputs.flake-utils.inputs.systems.follows = "systems";
+      };
     };
-    flake-parts.url = "github:hercules-ci/flake-parts";
   };
 
   outputs =
-    { nixpkgs, nixvim, flake-parts, ... }@inputs:
+    {
+      nixpkgs,
+      nixvim,
+      flake-parts,
+      systems,
+      ...
+    }@inputs:
     flake-parts.lib.mkFlake { inherit inputs; } {
-      systems = [
-        "x86_64-linux"
-        "aarch64-linux"
-        "x86_64-darwin"
-        "aarch64-darwin"
-      ];
+      systems = import systems;
 
       perSystem =
-        { system, ... }:
+        {
+          system,
+          pkgs,
+          inputs',
+          ...
+        }:
         let
-          pkgs = import nixpkgs { inherit system; };
           nixvimLib = nixvim.lib.${system};
-          nixvim' = nixvim.legacyPackages.${system};
+          nixvim' = inputs'.nixvim.legacyPackages;
           nixvimModule = {
             inherit system; # or alternatively, set `pkgs`
             module = import ./config; # import the module directly

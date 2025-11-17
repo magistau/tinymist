@@ -3,21 +3,29 @@
   description = "A flake configuration to use tinymist CLI from unstable nixpkgs";
 
   inputs = {
+    flake-parts.url = "github:hercules-ci/flake-parts";
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
+    systems.url = "github:nix-systems/default";
   };
 
-  outputs = { self, nixpkgs }: 
-    let
-      system = "x86_64-linux";
-      pkgs = import nixpkgs { inherit system; };
-    in {
-      devShells.x86_64-linux.default = pkgs.mkShell {
-        buildInputs = with pkgs; [
-          tinymist
-        ];
-        shellHook = ''
-          echo "Got tinymist from nixpkgs unstable channel"
-        '';
-      };
+  outputs =
+    {
+      systems,
+      flake-parts,
+      ...
+    }@inputs:
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      systems = import systems;
+      perSystem =
+        { pkgs, ... }:
+        {
+          devShells.default = pkgs.mkShell {
+            packages = [ pkgs.tinymist ];
+            shellHook = ''
+              echo "Got tinymist from nixpkgs unstable channel"
+            '';
+          };
+
+        };
     };
 }
